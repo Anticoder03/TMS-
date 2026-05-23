@@ -404,7 +404,8 @@ git push -u origin main
 
 1. Go to [vercel.com](https://vercel.com) → **Add New Project** → Import your GitHub repo.
 2. **Root Directory**: leave as `.` (repository root).
-3. Vercel reads `vercel.json` automatically (build, output, API routes).
+3. Vercel reads root `vercel.json` automatically (build, output, API routes).
+4. **Do not** set a custom Install Command in Vercel UI — leave it empty so `vercel.json` is used.
 
 ### Step 5 — Environment variables
 
@@ -483,7 +484,8 @@ Backend: http://localhost:5000/api
 | CORS errors | Ensure `CLIENT_URL` matches your Vercel URL exactly (https, no trailing slash) |
 | Frontend cannot reach API | On Vercel use `VITE_API_URL=/api`; locally use full `http://localhost:5000/api` |
 | Vercel API 500 | Check `MONGODB_URI` in Vercel env; allow `0.0.0.0/0` in Atlas Network Access |
-| Vercel build fails | Ensure root `vercel.json` exists; run `npm run build --prefix frontend` locally to test |
+| Vercel build fails | Run `npm run vercel-build` locally; ensure `api/package.json` exists; install must include frontend devDependencies (Vite) |
+| Install hangs / slow | Use `npm install --prefix api && npm install --prefix frontend --include=dev` (already in `vercel.json`) |
 
 ### Re-seed database
 
