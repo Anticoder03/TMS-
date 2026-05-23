@@ -407,4 +407,4 @@ This **deletes** existing users, vehicles, drivers, and shipments and recreates 
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](LICENSE).
