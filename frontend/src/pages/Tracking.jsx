@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import api from '../services/api';
 import TrackingMap from '../components/TrackingMap';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { getSocket } from '../services/socket';
+import { getSocket, isSocketEnabled } from '../services/socket';
 
 export default function Tracking() {
   const [vehicles, setVehicles] = useState([]);
@@ -27,6 +27,10 @@ export default function Tracking() {
     if (socket) {
       socket.on('tracking:update', fetchTracking);
       return () => socket.off('tracking:update');
+    }
+    if (!isSocketEnabled()) {
+      const interval = setInterval(fetchTracking, 15000);
+      return () => clearInterval(interval);
     }
   }, []);
 

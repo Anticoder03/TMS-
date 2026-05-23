@@ -357,6 +357,107 @@ All protected routes need header: `Authorization: Bearer <accessToken>`.
 
 ---
 
+## Deploy on Vercel
+
+This project is configured for **full-stack Vercel deployment**: React frontend (static) + Express API (serverless).
+
+### Architecture on Vercel
+
+| Part | How it runs |
+|------|-------------|
+| Frontend | Static build from `frontend/dist` |
+| API | Serverless function at `api/index.js` → `/api/*` |
+| Database | **MongoDB Atlas** (required — local MongoDB does not work on Vercel) |
+| Socket.io | **Disabled** on Vercel (use polling in UI instead) |
+| Cron jobs | **Disabled** on Vercel (run locally or use external cron) |
+| File uploads | Stored in `/tmp` (not persistent across deployments) |
+
+### Step 1 — MongoDB Atlas
+
+1. Create a free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas).
+2. Create a database user and get the connection string.
+3. **Network Access** → Add IP `0.0.0.0/0` (allow Vercel serverless IPs).
+4. Connection string example:
+   ```
+   mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/manufacturing_tms?retryWrites=true&w=majority
+   ```
+
+### Step 2 — Seed Atlas database (one time, from your PC)
+
+```bash
+cd backend
+# Set MONGODB_URI in .env to your Atlas URL, then:
+npm run seed
+```
+
+### Step 3 — Push to GitHub
+
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
+git push -u origin main
+```
+
+### Step 4 — Import project in Vercel
+
+1. Go to [vercel.com](https://vercel.com) → **Add New Project** → Import your GitHub repo.
+2. **Root Directory**: leave as `.` (repository root).
+3. Vercel reads `vercel.json` automatically (build, output, API routes).
+
+### Step 5 — Environment variables
+
+In **Vercel → Project → Settings → Environment Variables**, add (see `.env.vercel.example`):
+
+| Variable | Value | Environments |
+|----------|--------|--------------|
+| `MONGODB_URI` | Your Atlas connection string | Production, Preview, Development |
+| `JWT_SECRET` | Long random string (32+ chars) | All |
+| `JWT_REFRESH_SECRET` | Another long random string | All |
+| `JWT_EXPIRE` | `15m` | All |
+| `JWT_REFRESH_EXPIRE` | `7d` | All |
+| `NODE_ENV` | `production` | Production |
+| `CLIENT_URL` | `https://your-app.vercel.app` | Production |
+| `VITE_API_URL` | `/api` | All |
+| `VITE_ENABLE_SOCKET` | `false` | All |
+
+**After first deploy**, copy your real Vercel URL (e.g. `https://manufacturing-tms.vercel.app`) and set `CLIENT_URL` to that exact URL, then **Redeploy**.
+
+Optional email variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
+
+### Step 6 — Deploy
+
+Click **Deploy**. Vercel will:
+
+1. Install root + backend + frontend dependencies  
+2. Build the React app with `VITE_*` variables  
+3. Deploy the API as a serverless function  
+
+### Local vs Vercel environment
+
+| Variable | Local (`frontend/.env`) | Vercel |
+|----------|----------------------|--------|
+| `VITE_API_URL` | `http://localhost:5000/api` | `/api` |
+| `VITE_ENABLE_SOCKET` | `true` | `false` |
+| `VITE_SOCKET_URL` | `http://localhost:5000` | *(leave empty)* |
+| `MONGODB_URI` | `mongodb://localhost:27017/...` | Atlas `mongodb+srv://...` |
+| `CLIENT_URL` | `http://localhost:5173` | `https://your-app.vercel.app` |
+
+### Vercel limitations
+
+- **Real-time Socket.io** — not supported on serverless; dashboard/tracking refresh every 15–30s instead.
+- **Uploaded files** — may not persist; use the app without uploads on Vercel or add external storage later.
+- **Cron** (maintenance reminders, delay checks) — only runs on local `npm run dev` backend.
+
+### Verify deployment
+
+1. Open `https://your-app.vercel.app`  
+2. Check API: `https://your-app.vercel.app/api/health`  
+3. Log in with `admin@tms.com` / `Admin@123` (after seeding Atlas)
+
+---
+
 ## Docker (optional)
 
 Runs MongoDB, Redis, backend, and frontend together:
@@ -379,8 +480,10 @@ Backend: http://localhost:5000/api
 | Login returns 401 | Run `npm run seed` in `backend` to recreate demo users |
 | Blank map | Check browser console; ensure internet access for OSM tiles |
 | Email not sending | Expected if SMTP is empty — use in-app notifications instead |
-| CORS errors | Ensure `CLIENT_URL` in backend `.env` matches frontend URL |
-| Frontend cannot reach API | Confirm backend is running; check `VITE_API_URL` |
+| CORS errors | Ensure `CLIENT_URL` matches your Vercel URL exactly (https, no trailing slash) |
+| Frontend cannot reach API | On Vercel use `VITE_API_URL=/api`; locally use full `http://localhost:5000/api` |
+| Vercel API 500 | Check `MONGODB_URI` in Vercel env; allow `0.0.0.0/0` in Atlas Network Access |
+| Vercel build fails | Ensure root `vercel.json` exists; run `npm run build --prefix frontend` locally to test |
 
 ### Re-seed database
 
@@ -393,15 +496,15 @@ This **deletes** existing users, vehicles, drivers, and shipments and recreates 
 
 ---
 
-## Production checklist
+## Production checklist (Vercel)
 
-- [ ] Set strong `JWT_SECRET` and `JWT_REFRESH_SECRET`
-- [ ] Use MongoDB Atlas or a secured MongoDB instance
-- [ ] Set `NODE_ENV=production`
-- [ ] Build frontend: `cd frontend && npm run build`
-- [ ] Serve frontend static files + proxy API (nginx or similar)
-- [ ] Configure SMTP for password-reset emails
-- [ ] Back up `backend/uploads/` if using file uploads
+- [ ] MongoDB Atlas cluster with `0.0.0.0/0` network access
+- [ ] Run `npm run seed` against Atlas once
+- [ ] Strong `JWT_SECRET` and `JWT_REFRESH_SECRET` in Vercel env
+- [ ] `CLIENT_URL` = your production Vercel URL
+- [ ] `VITE_API_URL=/api` and `VITE_ENABLE_SOCKET=false`
+- [ ] Redeploy after changing environment variables
+- [ ] Optional: SMTP for password-reset emails
 
 ---
 

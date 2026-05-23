@@ -11,7 +11,7 @@ import {
 import StatCard from '../components/ui/StatCard';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { fetchDashboard } from '../store/slices/dashboardSlice';
-import { getSocket } from '../services/socket';
+import { getSocket, isSocketEnabled } from '../services/socket';
 import { STATUS_COLORS } from '../utils/roles';
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#6b7280'];
@@ -26,6 +26,11 @@ export default function Dashboard() {
     if (socket) {
       socket.on('shipment:updated', () => dispatch(fetchDashboard()));
       socket.on('tracking:update', () => dispatch(fetchDashboard()));
+      return undefined;
+    }
+    if (!isSocketEnabled()) {
+      const interval = setInterval(() => dispatch(fetchDashboard()), 30000);
+      return () => clearInterval(interval);
     }
   }, [dispatch]);
 

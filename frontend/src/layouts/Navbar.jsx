@@ -17,6 +17,7 @@ export default function Navbar({ onMenuClick }) {
     if (user?._id) {
       dispatch(fetchNotifications());
       const socket = initSocket(user._id);
+      if (!socket) return undefined;
       socket.on('notification', (n) => dispatch(addNotification(n)));
       return () => socket.off('notification');
     }
